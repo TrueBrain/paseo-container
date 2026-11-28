@@ -27,32 +27,33 @@ jobs:
           context: .
           pull: true
           load: true
-          tags: t3code-container:test
+          tags: paseo-container:test
 
       - name: Smoke test
         run: |
           user=${GITHUB_REPOSITORY_OWNER,,}
-          docker run -d --name t3code --shm-size 1g \
+          docker run -d --name paseo --shm-size 1g \
             -e GITHUB_USERNAME="$GITHUB_REPOSITORY_OWNER" \
-            -p 3773:3773 -p 2222:22 \
-            t3code-container:test
+            -e PASEO_PASSWORD=smoke-test \
+            -p 6767:6767 -p 2222:22 \
+            paseo-container:test
 
           for _ in $(seq 120); do
-            if curl -s -o /dev/null http://localhost:3773; then
+            if curl -fs -o /dev/null http://localhost:6767/api/health; then
               up=1
               break
             fi
             sleep 5
           done
-          docker logs t3code
+          docker logs paseo
           [ -n "${up:-}" ]
 
           ssh-keyscan -p 2222 localhost | grep -q ssh-ed25519
-          docker exec -u "$user" t3code bash -c '
+          docker exec -u "$user" paseo bash -c '
             set -euo pipefail
             set -a; . /etc/environment; set +a
             claude --version
-            t3 --version
+            paseo --version
             node --version
             go version
             cargo --version
