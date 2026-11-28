@@ -15,14 +15,14 @@ else
     curl -fsSL https://claude.ai/install.sh | bash || status=1
 fi
 
-echo "Updating T3 Code ..."
-npm install -g --no-fund --no-audit t3@latest || status=1
+echo "Updating Paseo ..."
+npm install -g --no-fund --no-audit @getpaseo/cli@latest || status=1
 
 echo "Updating Playwright browsers ..."
 npx -y -p @playwright/mcp@latest playwright install chromium firefox || status=1
 
-if pkill -HUP -x -u "$(id -u)" t3code-serve; then
-    echo "Restarting T3 Code ..."
+if pkill -HUP -x -u "$(id -u)" paseo-serve; then
+    echo "Restarting Paseo ..."
 fi
 
 exit $status

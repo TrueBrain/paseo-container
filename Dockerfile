@@ -82,6 +82,6 @@ RUN npx -y playwright@latest install-deps chromium firefox \
 COPY rootfs/ /
 
 WORKDIR /workspace
-EXPOSE 22 3773
+EXPOSE 22 6767
 
 ENTRYPOINT ["/usr/bin/tini", "-g", "--", "/usr/local/sbin/entrypoint"]

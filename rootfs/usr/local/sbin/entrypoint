@@ -2,6 +2,7 @@
 set -euo pipefail
 
 : "${GITHUB_USERNAME:?GITHUB_USERNAME is required}"
+: "${PASEO_PASSWORD:?PASEO_PASSWORD is required}"
 PUID=${PUID:-1000}
 PGID=${PGID:-1000}
 
@@ -18,8 +19,8 @@ fi
 if ! id "$user" >/dev/null 2>&1; then
     useradd -u "$PUID" -g "$PGID" -d "$home" -M -s /bin/bash -p '*' "$user"
 fi
-echo "$user ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/t3code-container
-chmod 440 /etc/sudoers.d/t3code-container
+echo "$user ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/paseo-container
+chmod 440 /etc/sudoers.d/paseo-container
 
 for dir in "$home" /workspace; do
     mkdir -p "$dir"
@@ -36,7 +37,10 @@ CARGO_HOME="$home/.cargo"
 RUSTUP_HOME="$RUSTUP_HOME"
 EOF
 
-host_keys=$home/.local/state/t3code-container/ssh
+host_keys=$home/.local/state/paseo-container/ssh
+if [ -d "$home/.local/state/t3code-container" ] && [ ! -e "$home/.local/state/paseo-container" ]; then
+    mv "$home/.local/state/t3code-container" "$home/.local/state/paseo-container"
+fi
 if ! compgen -G "$host_keys/ssh_host_*_key" >/dev/null; then
     ssh-keygen -A
     as_user install -d -m 700 "$host_keys"
@@ -64,4 +68,4 @@ set +a
 cd /workspace
 exec setpriv --reuid="$PUID" --regid="$PGID" --init-groups \
     env HOME="$home" USER="$user" LOGNAME="$user" SHELL=/bin/bash \
-    /usr/local/libexec/t3code-container/provision
+    /usr/local/libexec/paseo-container/provision
