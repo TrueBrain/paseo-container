@@ -59,6 +59,8 @@ jobs:
             cargo --version
             uv --version
             gh --version
+            fd --version
+            xvfb-run -a xdotool version
             git config --global user.email
             jq -e .mcpServers.playwright ~/.claude.json
           '

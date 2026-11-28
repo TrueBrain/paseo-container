@@ -34,6 +34,7 @@ RUN apt-get update \
         openssh-server \
         pkg-config \
         procps \
+        psmisc \
         python-is-python3 \
         python3 \
         python3-venv \
@@ -41,6 +42,7 @@ RUN apt-get update \
         rsync \
         sqlite3 \
         sudo \
+        time \
         tini \
         tmux \
         tree \
@@ -48,9 +50,14 @@ RUN apt-get update \
         unzip \
         vim \
         wget \
+        xauth \
+        xclip \
+        xdotool \
+        xvfb \
         xz-utils \
         zip \
         zstd \
+    && ln -s /usr/bin/fdfind /usr/local/bin/fd \
     && rm -f /etc/ssh/ssh_host_* \
     && mkdir -p /etc/ssh/authorized_keys.d \
     && rm -rf /var/lib/apt/lists/*
