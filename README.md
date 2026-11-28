@@ -21,7 +21,7 @@ Your home folder and workspace live on the host, so nothing is lost when the con
 | Claude Code, Paseo | In your home folder | On every start, or with `update` |
 | Playwright browsers (Chromium, Firefox) | In your home folder | On every start, or with `update` |
 | Node.js (LTS), Go, Rust, uv, GitHub CLI | In the image | Weekly image rebuild |
-| git, ripgrep, jq, build-essential, Python 3, … | In the image | Weekly image rebuild |
+| git, ripgrep, fd, jq, build-essential, Python 3, Xvfb, xdotool, … | In the image | Weekly image rebuild |
 
 ## Quick start
 
