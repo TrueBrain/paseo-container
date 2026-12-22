@@ -7,10 +7,59 @@ services:
       PASEO_PASSWORD: ${PASEO_PASSWORD:?set PASEO_PASSWORD}
       PUID: 1000
       PGID: 1000
+      DOCKER_HOST: unix:///sock/docker.sock
     ports:
       - "6767:6767"
       - "2222:22"
     volumes:
       - ./home:/home
       - ./workspace:/workspace
+      - docker-sock:/sock
     shm_size: 1gb
+    # The last three let agy create its sandbox. They are only safe together
+    # with no-new-privileges, which keeps agents from becoming root.
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./seccomp.json
+      - apparmor=unconfined
+      - systempaths=unconfined
+    cap_drop:
+      - ALL
+    cap_add:
+      - AUDIT_WRITE
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - FSETID
+      - KILL
+      - NET_BIND_SERVICE
+      - SETGID
+      - SETUID
+      - SYS_CHROOT
+
+  docker:
+    image: ghcr.io/truebrain/paseo-container:docker
+    restart: unless-stopped
+    depends_on:
+      paseo:
+        condition: service_started
+        restart: true
+    environment:
+      PUID: 1000
+      PGID: 1000
+    network_mode: service:paseo
+    devices:
+      - /dev/net/tun
+      - /dev/fuse
+    volumes:
+      - ./workspace:/workspace
+      - docker-sock:/sock
+      - docker-data:/home/rootless/.local/share/docker
+    security_opt:
+      - seccomp=unconfined
+      - apparmor=unconfined
+      - systempaths=unconfined
+
+volumes:
+  docker-sock:
+  docker-data:

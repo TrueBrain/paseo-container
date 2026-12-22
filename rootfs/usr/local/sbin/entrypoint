@@ -1,6 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 
+# Agents must not be able to become root. So while this script runs as root, it
+# doesn't use a PATH they can write to, or follow symlinks in their folders.
+image_path=$PATH
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
 : "${GITHUB_USERNAME:?GITHUB_USERNAME is required}"
 : "${PASEO_PASSWORD:?PASEO_PASSWORD is required}"
 PUID=${PUID:-1000}
@@ -19,36 +24,39 @@ fi
 if ! id "$user" >/dev/null 2>&1; then
     useradd -u "$PUID" -g "$PGID" -d "$home" -M -s /bin/bash -p '*' "$user"
 fi
-echo "$user ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/paseo-container
-chmod 440 /etc/sudoers.d/paseo-container
 
 for dir in "$home" /workspace; do
     mkdir -p "$dir"
     if [ "$(stat -c %u:%g "$dir")" != "$PUID:$PGID" ]; then
-        chown "$PUID:$PGID" "$dir"
+        chown -h "$PUID:$PGID" "$dir"
     fi
 done
 
 cat > /etc/environment <<EOF
-PATH="$home/.local/bin:$home/.cargo/bin:$home/go/bin:$PATH"
+PATH="$home/.local/bin:$home/.cargo/bin:$home/go/bin:$image_path"
 LANG="$LANG"
 NPM_CONFIG_PREFIX="$home/.local"
 CARGO_HOME="$home/.cargo"
 RUSTUP_HOME="$RUSTUP_HOME"
 EOF
+if [ -n "${DOCKER_HOST:-}" ]; then
+    echo "DOCKER_HOST=\"$DOCKER_HOST\"" >> /etc/environment
+fi
 
 host_keys=$home/.local/state/paseo-container/ssh
 if [ -d "$home/.local/state/t3code-container" ] && [ ! -e "$home/.local/state/paseo-container" ]; then
-    mv "$home/.local/state/t3code-container" "$home/.local/state/paseo-container"
+    as_user mv "$home/.local/state/t3code-container" "$home/.local/state/paseo-container"
 fi
-if ! compgen -G "$host_keys/ssh_host_*_key" >/dev/null; then
-    ssh-keygen -A
-    as_user install -d -m 700 "$host_keys"
-    cp /etc/ssh/ssh_host_* "$host_keys/"
-    chown "$PUID:$PGID" "$host_keys"/*
-fi
-install -m 600 -o root -g root "$host_keys"/ssh_host_*_key /etc/ssh/
-install -m 644 -o root -g root "$host_keys"/ssh_host_*_key.pub /etc/ssh/
+as_user install -d -m 700 "$host_keys"
+for type in rsa ecdsa ed25519; do
+    key=ssh_host_${type}_key
+    if ! as_user test -s "$host_keys/$key"; then
+        as_user rm -f "$host_keys/$key" "$host_keys/$key.pub"
+        as_user ssh-keygen -q -t "$type" -N "" -f "$host_keys/$key"
+    fi
+    install -m 600 /dev/null "/etc/ssh/$key"
+    as_user cat "$host_keys/$key" > "/etc/ssh/$key"
+done
 
 keys=$(mktemp)
 if curl -fsSL --max-time 15 "https://github.com/$GITHUB_USERNAME.keys" -o "$keys"; then
@@ -61,11 +69,16 @@ rm -f "$keys"
 mkdir -p /run/sshd
 /usr/sbin/sshd
 
+rm -f /run/apt-install.sock
+env -i PATH="$PATH" HOME=/root LANG="$LANG" DEBIAN_FRONTEND=noninteractive \
+    socat -t 900 "UNIX-LISTEN:/run/apt-install.sock,fork,mode=660,group=$PGID" \
+    EXEC:/usr/local/libexec/paseo-container/apt-install-helper,stderr &
+
 set -a
 . /etc/environment
 set +a
 
 cd /workspace
-exec setpriv --reuid="$PUID" --regid="$PGID" --init-groups \
+exec /usr/bin/setpriv --reuid="$PUID" --regid="$PGID" --init-groups \
     env HOME="$home" USER="$user" LOGNAME="$user" SHELL=/bin/bash \
     /usr/local/libexec/paseo-container/provision
