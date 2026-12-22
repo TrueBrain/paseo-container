@@ -15,6 +15,13 @@ else
     curl -fsSL https://claude.ai/install.sh | bash || status=1
 fi
 
+echo "Updating Antigravity CLI ..."
+if [ -x "$HOME/.local/bin/agy" ]; then
+    agy update || status=1
+else
+    curl -fsSL https://antigravity.google/cli/install.sh | bash || status=1
+fi
+
 echo "Updating Paseo ..."
 npm install -g --no-fund --no-audit @getpaseo/cli@latest || status=1
 

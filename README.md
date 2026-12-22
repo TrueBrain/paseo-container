@@ -1,13 +1,13 @@
 # paseo-container
 
-A ready-to-use development container for [Paseo](https://paseo.sh) and [Claude Code](https://claude.com/claude-code).
+A ready-to-use development container for [Paseo](https://paseo.sh), [Claude Code](https://claude.com/claude-code) and the [Antigravity CLI](https://antigravity.google/docs/cli/install) (`agy`).
 
 Run it on a server, open Paseo in your browser or app, and let agents work in your projects.
 Your home folder and workspace live on the host, so nothing is lost when the container is recreated.
 
 ## Features
 
-- **Always up to date**: Claude Code and Paseo update on every start, or on demand with `update`.
+- **Always up to date**: Claude Code, Antigravity CLI and Paseo update on every start, or on demand with `update`.
 - **No permission hassle**: everything that updates lives in your home folder, owned by your user.
 - **SSH access** using the public keys of your GitHub account.
 - **Browser automation** for agents through the [Playwright MCP](https://github.com/microsoft/playwright-mcp), with headless Chromium and Firefox.
@@ -18,7 +18,7 @@ Your home folder and workspace live on the host, so nothing is lost when the con
 
 | Tool | Installed | Updated |
 |---|---|---|
-| Claude Code, Paseo | In your home folder | On every start, or with `update` |
+| Claude Code, Antigravity CLI, Paseo | In your home folder | On every start, or with `update` |
 | Playwright browsers (Chromium, Firefox) | In your home folder | On every start, or with `update` |
 | Node.js (LTS), Go, Rust, uv, GitHub CLI | In the image | Weekly image rebuild |
 | git, ripgrep, fd, jq, build-essential, Python 3, Xvfb, xdotool, … | In the image | Weekly image rebuild |
@@ -51,7 +51,7 @@ Your home folder and workspace live on the host, so nothing is lost when the con
 
 | Mount | Description |
 |---|---|
-| `/home` | Holds your home folder, `/home/<username>`. Claude Code, Paseo and all settings live here. |
+| `/home` | Holds your home folder, `/home/<username>`. Claude Code, Antigravity CLI, Paseo and all settings live here. |
 | `/workspace` | Your projects. |
 
 | Port | Description |
@@ -63,11 +63,12 @@ Give the container a larger `/dev/shm` (`shm_size: 1gb`), or headless Chromium m
 
 ## First start
 
-The first start takes a few minutes while Claude Code, Paseo and the Playwright browsers download.
+The first start takes a few minutes while Claude Code, Antigravity CLI, Paseo and the Playwright browsers download.
 After that, starts are quick.
 
 1. **Log in to Claude.** SSH in and run `claude`.
-2. **Log in to GitHub** (optional): `gh auth login`, then `gh auth setup-git`.
+2. **Log in to Antigravity** (optional): `agy login --no-browser`, then open the printed URL and paste the code back.
+3. **Log in to GitHub** (optional): `gh auth login`, then `gh auth setup-git`.
 
 All logins are stored in your home folder, so you do this once.
 
@@ -101,7 +102,7 @@ Scan the QR code with the app. Relay traffic is end-to-end encrypted.
 update
 ```
 
-This updates Claude Code, Paseo and the Playwright browsers, then restarts Paseo.
+This updates Claude Code, Antigravity CLI, Paseo and the Playwright browsers, then restarts Paseo.
 If you run it from a terminal inside Paseo, that terminal closes during the restart.
 
 Everything else comes with the image, which is rebuilt weekly. Pull the new image to update.
@@ -122,8 +123,8 @@ On every start, the container:
 4. Switches from root to your user.
 5. Copies default dotfiles into your home folder, skipping any that already exist.
 6. Sets your git name and email from your GitHub profile, if they aren't set yet.
-7. Installs or updates Claude Code, Paseo and the Playwright browsers.
-8. Registers the Playwright MCP with Claude Code, if it isn't registered yet.
+7. Installs or updates Claude Code, Antigravity CLI, Paseo and the Playwright browsers.
+8. Registers the Playwright MCP with Claude Code and Antigravity CLI, if it isn't registered yet.
 9. Starts Paseo, restarting it whenever it stops.
 
 ## License

@@ -23,5 +23,8 @@ update
 if ! jq -e '.mcpServers.playwright' "$HOME/.claude.json" >/dev/null 2>&1; then
     claude mcp add --scope user playwright -- npx -y @playwright/mcp@latest --browser chromium --headless --isolated
 fi
+if ! jq -e '.mcpServers.playwright' "$HOME/.gemini/config/mcp_config.json" >/dev/null 2>&1; then
+    agy mcp add playwright -- npx -y @playwright/mcp@latest --browser chromium --headless --isolated
+fi
 
 exec paseo-serve
