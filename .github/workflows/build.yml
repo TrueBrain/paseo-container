@@ -100,8 +100,9 @@ jobs:
             if apt-install a.changes; then exit 1; fi
 
             # Nothing root runs or loads may be writable for agents.
-            find /etc /usr /opt -xdev -writable ! -type l ! -path "/usr/local/cargo*" ! -path "/usr/local/rustup*" | tee /tmp/writable
-            [ ! -s /tmp/writable ]
+            writable=$(find /etc /usr /opt -xdev -writable ! -type l ! -path "/usr/local/cargo*" ! -path "/usr/local/rustup*" 2>/dev/null || true)
+            echo "$writable"
+            [ -z "$writable" ]
           '
 
           sidecar=$(docker ps -q --filter ancestor=ghcr.io/truebrain/paseo-container:docker)
