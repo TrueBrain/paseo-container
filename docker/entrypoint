@@ -1,0 +1,29 @@
+#!/bin/sh
+# Runs the rootless daemon as PUID / PGID, so files that containers create in
+# bind mounts belong to the same user as in the paseo container.
+set -eu
+
+PUID=${PUID:-1000}
+PGID=${PGID:-1000}
+
+if [ "$PUID" -eq 0 ]; then
+    echo "error: PUID must not be 0" >&2
+    exit 1
+fi
+
+home=/home/rootless
+sed -i "s/^rootless:x:[0-9]*:[0-9]*:/rootless:x:$PUID:$PGID:/" /etc/passwd
+sed -i "s/^rootless:x:[0-9]*:/rootless:x:$PGID:/" /etc/group
+
+# Containers can reach these folders through the daemon. Keep the parents of the
+# mount points owned by root, so nobody can swap one for a symlink that makes
+# Docker mount the volume over a system folder on the next start.
+mkdir -p /sock "$home/.local/share/docker"
+chown root:root "$home" "$home/.local" "$home/.local/share"
+chmod 755 "$home" "$home/.local" "$home/.local/share"
+chown -h "$PUID:$PGID" /sock "$home/.local/share/docker"
+rm -f /sock/docker.sock
+
+exec setpriv --reuid="$PUID" --regid="$PGID" --clear-groups \
+    env HOME="$home" USER=rootless XDG_RUNTIME_DIR="/run/user/$PUID" \
+    dockerd-entrypoint.sh dockerd --host=unix:///sock/docker.sock "$@"

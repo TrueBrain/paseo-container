@@ -1,0 +1,36 @@
+#!/bin/bash
+# Runs as root, once per connection to /run/apt-install.sock.
+# Any user process can connect, so accept nothing but plain package names:
+# apt options and local .deb files can run arbitrary commands as root.
+set -euo pipefail
+
+IFS= read -r line
+read -ra packages <<<"$line"
+
+for package in "${packages[@]}"; do
+    if [[ ! $package =~ ^[a-z0-9][a-z0-9.+-]+$ || $package == *- ]]; then
+        echo "error: not a package name: $package"
+        exit 1
+    fi
+done
+
+exec 9>/run/apt-install.lock
+flock 9
+
+# Finish an earlier install that got cut off, as when its client was killed.
+dpkg --configure -a </dev/null || true
+
+# apt treats an unknown name as a pattern, which can match many packages.
+apt-get update -q || true
+for package in "${packages[@]}"; do
+    if ! grep -qxF -- "$package" < <(apt-cache pkgnames); then
+        echo "error: no such package: $package"
+        exit 1
+    fi
+done
+
+if apt-get install -y --no-install-recommends --no-remove -- "${packages[@]}" </dev/null; then
+    echo "apt-install: ok"
+else
+    echo "apt-install: failed"
+fi

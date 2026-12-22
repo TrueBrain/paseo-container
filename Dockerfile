@@ -5,7 +5,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
     RUSTUP_HOME=/usr/local/rustup \
-    PATH=/usr/local/go/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/go/bin
 
 RUN userdel -r ubuntu
 
@@ -26,6 +26,7 @@ RUN apt-get update \
         iputils-ping \
         jq \
         less \
+        linux-tools-generic \
         libssl-dev \
         lsof \
         nano \
@@ -40,8 +41,8 @@ RUN apt-get update \
         python3-venv \
         ripgrep \
         rsync \
+        socat \
         sqlite3 \
-        sudo \
         time \
         tini \
         tmux \
@@ -58,6 +59,8 @@ RUN apt-get update \
         zip \
         zstd \
     && ln -s /usr/bin/fdfind /usr/local/bin/fd \
+    && ln -s /usr/lib/linux-tools-*/perf /usr/local/bin/perf \
+    && setcap -r /usr/bin/ping \
     && rm -f /etc/ssh/ssh_host_* \
     && mkdir -p /etc/ssh/authorized_keys.d \
     && rm -rf /var/lib/apt/lists/*
@@ -72,16 +75,19 @@ RUN mkdir -p /etc/apt/keyrings \
 RUN arch=$(dpkg --print-architecture | sed 's/amd64/x64/') \
     && version=$(curl -fsSL https://nodejs.org/dist/index.json | jq -r '[.[] | select(.lts)][0].version') \
     && curl -fsSL "https://nodejs.org/dist/${version}/node-${version}-linux-${arch}.tar.xz" \
-        | tar -xJ -C /usr/local --strip-components=1 --exclude=CHANGELOG.md --exclude=LICENSE --exclude=README.md
+        | tar -xJ --no-same-owner -C /usr/local --strip-components=1 --exclude=CHANGELOG.md --exclude=LICENSE --exclude=README.md
 
 RUN version=$(curl -fsSL 'https://go.dev/dl/?mode=json' | jq -r '.[0].version') \
-    && curl -fsSL "https://go.dev/dl/${version}.linux-$(dpkg --print-architecture).tar.gz" | tar -xz -C /usr/local
+    && curl -fsSL "https://go.dev/dl/${version}.linux-$(dpkg --print-architecture).tar.gz" | tar -xz --no-same-owner -C /usr/local
 
 RUN curl -fsSL https://sh.rustup.rs \
         | CARGO_HOME=/usr/local/cargo sh -s -- -y --no-modify-path --profile minimal --component rustfmt,clippy \
     && chmod -R a+w /usr/local/rustup /usr/local/cargo
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+
+COPY --from=docker:cli /usr/local/bin/docker /usr/local/bin/
+COPY --from=docker:cli /usr/local/libexec/docker/cli-plugins/ /usr/local/libexec/docker/cli-plugins/
 
 RUN npx -y playwright@latest install-deps chromium firefox \
     && rm -rf /var/lib/apt/lists/* /root/.npm

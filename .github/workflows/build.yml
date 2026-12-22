@@ -27,16 +27,25 @@ jobs:
           context: .
           pull: true
           load: true
-          tags: paseo-container:test
+          tags: ghcr.io/truebrain/paseo-container:latest
 
-      - name: Smoke test
+      - name: Build Docker sidecar
+        uses: docker/build-push-action@v7
+        with:
+          context: docker
+          pull: true
+          load: true
+          tags: ghcr.io/truebrain/paseo-container:docker
+
+      - name: Start with compose.yaml
+        env:
+          PASEO_PASSWORD: smoke-test
         run: |
-          user=${GITHUB_REPOSITORY_OWNER,,}
-          docker run -d --name paseo --shm-size 1g \
-            -e GITHUB_USERNAME="$GITHUB_REPOSITORY_OWNER" \
-            -e PASEO_PASSWORD=smoke-test \
-            -p 6767:6767 -p 2222:22 \
-            paseo-container:test
+          # Ubuntu hosts restrict user namespaces and perf; see the README.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 kernel.perf_event_paranoid=2
+          export GITHUB_USERNAME=$GITHUB_REPOSITORY_OWNER
+          mkdir home workspace
+          docker compose up -d --pull never
 
           for _ in $(seq 120); do
             if curl -fs -o /dev/null http://localhost:6767/api/health; then
@@ -45,11 +54,15 @@ jobs:
             fi
             sleep 5
           done
-          docker logs paseo
+          docker compose logs
           [ -n "${up:-}" ]
 
-          ssh-keyscan -p 2222 localhost | grep -q ssh-ed25519
-          docker exec -u "$user" paseo bash -c '
+          echo "SMOKE_USER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+          echo "SMOKE_CONTAINER=$(docker compose ps -q paseo)" >> "$GITHUB_ENV"
+
+      - name: Test tools
+        run: |
+          docker exec -u "$SMOKE_USER" "$SMOKE_CONTAINER" bash -c '
             set -euo pipefail
             set -a; . /etc/environment; set +a
             claude --version
@@ -62,10 +75,90 @@ jobs:
             gh --version
             fd --version
             xvfb-run -a xdotool version
+            ping -c 1 localhost
+            perf stat -e task-clock:u true
             git config --global user.email
             jq -e .mcpServers.playwright ~/.claude.json
             jq -e .mcpServers.playwright ~/.gemini/config/mcp_config.json
+            jq -e ".worktrees.root == \"/workspace/.worktrees\"" ~/.paseo/config.json
+            stat -c "%a %n" ~/.paseo ~/.paseo/config.json
           '
+
+      - name: Test privileges
+        run: |
+          docker exec -u "$SMOKE_USER" "$SMOKE_CONTAINER" bash -c '
+            set -euo pipefail
+            grep -E "^NoNewPrivs:\s+1$" /proc/self/status
+            if command -v sudo; then exit 1; fi
+
+            # What agy needs for its sandbox.
+            unshare -Urmpf --mount-proc sh -c "mount -t tmpfs tmpfs /mnt && ls /proc/1/exe"
+
+            apt-install hello
+            hello
+            if apt-install ./hello.deb; then exit 1; fi
+            if apt-install -oDebug::NoLocking=1 hello; then exit 1; fi
+            if apt-install no-such-package-exists; then exit 1; fi
+            if apt-install a.changes; then exit 1; fi
+
+            # Nothing root runs or loads may be writable for agents.
+            writable=$(find /etc /usr /opt -xdev -writable ! -type l ! -path "/usr/local/cargo*" ! -path "/usr/local/rustup*" 2>/dev/null || true)
+            echo "$writable"
+            [ -z "$writable" ]
+          '
+
+          sidecar=$(docker ps -q --filter ancestor=ghcr.io/truebrain/paseo-container:docker)
+          docker exec "$sidecar" stat -c '%u %n' /home/rootless /home/rootless/.local /home/rootless/.local/share | tee owners
+          if grep -v '^0 ' owners; then exit 1; fi
+
+      - name: Test SSH and Docker
+        run: |
+          ssh-keyscan -p 2222 localhost | grep -q ssh-ed25519
+          ssh-keygen -q -t ed25519 -N "" -f key
+          docker exec -i -u "$SMOKE_USER" "$SMOKE_CONTAINER" bash -c \
+            'install -d -m 700 ~/.ssh && cat >> ~/.ssh/authorized_keys' < key.pub
+          ssh -i key -p 2222 -o StrictHostKeyChecking=no "$SMOKE_USER@localhost" bash -s <<'EOF'
+            set -euo pipefail
+            for _ in $(seq 30); do
+              docker info >/dev/null 2>&1 && break
+              sleep 2
+            done
+            docker info
+            docker compose version
+            docker buildx version
+
+            docker run --rm -v /workspace:/workspace alpine touch /workspace/from-docker
+            [ "$(stat -c %u /workspace/from-docker)" = "$(id -u)" ]
+
+            printf 'FROM alpine\nRUN apk add --no-cache file\n' | docker build -
+
+            docker run -d --name web -p 8099:80 nginx:alpine
+            curl -fsS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8099
+            docker rm -f web
+          EOF
+
+      - name: Test restart
+        run: |
+          before=$(ssh-keyscan -t ed25519 -p 2222 localhost)
+          docker compose restart
+          for _ in $(seq 60); do
+            after=$(ssh-keyscan -t ed25519 -p 2222 localhost) && [ -n "$after" ] && break
+            sleep 2
+          done
+          [ "$before" = "$after" ]
+          for _ in $(seq 30); do
+            docker exec -u "$SMOKE_USER" "$SMOKE_CONTAINER" docker info >/dev/null 2>&1 && exit 0
+            sleep 2
+          done
+          docker compose logs docker
+          exit 1
+        env:
+          PASEO_PASSWORD: smoke-test
+          GITHUB_USERNAME: ${{ github.repository_owner }}
+
+      - name: Show logs
+        if: failure()
+        run: docker ps -aq | xargs -r -n 1 docker logs
 
       - uses: docker/login-action@v4
         if: github.event_name != 'pull_request'
@@ -82,6 +175,15 @@ jobs:
             type=raw,value=latest
             type=sha
 
+      - id: meta-docker
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=docker
+            type=sha,prefix=docker-
+
       - name: Push
         if: github.event_name != 'pull_request'
         uses: docker/build-push-action@v7
@@ -90,3 +192,12 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Push Docker sidecar
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v7
+        with:
+          context: docker
+          push: true
+          tags: ${{ steps.meta-docker.outputs.tags }}
+          labels: ${{ steps.meta-docker.outputs.labels }}
