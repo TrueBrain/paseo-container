@@ -1,4 +1,4 @@
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -26,7 +26,7 @@ RUN apt-get update \
         iputils-ping \
         jq \
         less \
-        linux-tools-generic \
+        linux-perf \
         libssl-dev \
         lsof \
         nano \
@@ -59,7 +59,6 @@ RUN apt-get update \
         zip \
         zstd \
     && ln -s /usr/bin/fdfind /usr/local/bin/fd \
-    && ln -s /usr/lib/linux-tools-*/perf /usr/local/bin/perf \
     && setcap -r /usr/bin/ping \
     && rm -f /etc/ssh/ssh_host_* \
     && mkdir -p /etc/ssh/authorized_keys.d \
