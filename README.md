@@ -12,7 +12,7 @@ Your home folder and workspace live on the host, so nothing is lost when the con
 - **SSH access** using the public keys of your GitHub account.
 - **Browser automation** for agents through the [Playwright MCP](https://github.com/microsoft/playwright-mcp), with headless Chromium and Firefox.
 - **Self-repairing startup**: every start fills in whatever is missing, without touching what is already there.
-- **Common dev tools** on Ubuntu 24.04, with `apt-install` for anything else.
+- **Common dev tools** on Ubuntu 26.04, with `apt-install` for anything else.
 - **Docker for agents** through a separate rootless daemon, without access to the Docker of your server.
 - **No root for agents**: `agy` can use its sandbox (and so Auto mode), and `sudo` is not available.
 
