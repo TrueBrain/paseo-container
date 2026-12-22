@@ -12,6 +12,6 @@
     "baseUrl": "https://app.paseo.sh"
   },
   "worktrees": {
-    "root": "/worktrees"
+    "root": "/workspace/.worktrees"
   }
 }
