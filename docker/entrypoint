@@ -15,8 +15,13 @@ home=/home/rootless
 sed -i "s/^rootless:x:[0-9]*:[0-9]*:/rootless:x:$PUID:$PGID:/" /etc/passwd
 sed -i "s/^rootless:x:[0-9]*:/rootless:x:$PGID:/" /etc/group
 
+# Containers can reach these folders through the daemon. Keep the parents of the
+# mount points owned by root, so nobody can swap one for a symlink that makes
+# Docker mount the volume over a system folder on the next start.
 mkdir -p /sock "$home/.local/share/docker"
-chown -h "$PUID:$PGID" /sock "$home" "$home/.local" "$home/.local/share" "$home/.local/share/docker"
+chown root:root "$home" "$home/.local" "$home/.local/share"
+chmod 755 "$home" "$home/.local" "$home/.local/share"
+chown -h "$PUID:$PGID" /sock "$home/.local/share/docker"
 rm -f /sock/docker.sock
 
 exec setpriv --reuid="$PUID" --regid="$PGID" --clear-groups \

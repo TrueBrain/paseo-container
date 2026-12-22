@@ -20,7 +20,16 @@ flock 9
 # Finish an earlier install that got cut off, as when its client was killed.
 dpkg --configure -a </dev/null || true
 
-if apt-get update -q && apt-get install -y --no-install-recommends --no-remove -- "${packages[@]}" </dev/null; then
+# apt treats an unknown name as a pattern, which can match many packages.
+apt-get update -q || true
+for package in "${packages[@]}"; do
+    if ! grep -qxF -- "$package" < <(apt-cache pkgnames); then
+        echo "error: no such package: $package"
+        exit 1
+    fi
+done
+
+if apt-get install -y --no-install-recommends --no-remove -- "${packages[@]}" </dev/null; then
     echo "apt-install: ok"
 else
     echo "apt-install: failed"

@@ -33,7 +33,7 @@ for dir in "$home" /workspace; do
 done
 
 cat > /etc/environment <<EOF
-PATH="$home/.local/bin:$home/.cargo/bin:$home/go/bin:$image_path"
+PATH="$home/.local/bin:$home/.cargo/bin:$home/go/bin:$image_path:/usr/local/cargo/bin"
 LANG="$LANG"
 NPM_CONFIG_PREFIX="$home/.local"
 CARGO_HOME="$home/.cargo"

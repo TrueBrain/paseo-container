@@ -41,8 +41,8 @@ jobs:
         env:
           PASEO_PASSWORD: smoke-test
         run: |
-          # Ubuntu hosts restrict user namespaces; see the README.
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          # Ubuntu hosts restrict user namespaces and perf; see the README.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 kernel.perf_event_paranoid=2
           export GITHUB_USERNAME=$GITHUB_REPOSITORY_OWNER
           mkdir home workspace
           docker compose up -d --pull never
@@ -97,7 +97,16 @@ jobs:
             if apt-install ./hello.deb; then exit 1; fi
             if apt-install -oDebug::NoLocking=1 hello; then exit 1; fi
             if apt-install no-such-package-exists; then exit 1; fi
+            if apt-install a.changes; then exit 1; fi
+
+            # Nothing root runs or loads may be writable for agents.
+            find /etc /usr /opt -xdev -writable ! -type l ! -path "/usr/local/cargo*" ! -path "/usr/local/rustup*" | tee /tmp/writable
+            [ ! -s /tmp/writable ]
           '
+
+          sidecar=$(docker ps -q --filter ancestor=ghcr.io/truebrain/paseo-container:docker)
+          docker exec "$sidecar" stat -c '%u %n' /home/rootless /home/rootless/.local /home/rootless/.local/share | tee owners
+          if grep -v '^0 ' owners; then exit 1; fi
 
       - name: Test SSH and Docker
         run: |
