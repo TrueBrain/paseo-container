@@ -134,7 +134,9 @@ The `docker` command talks to the `docker` service in `compose.yaml`, which runs
 Containers started there run as your own user, not as root on your server.
 
 - Bind mounts only work for folders that the `docker` service has too, at the same path. By default that is `/workspace`.
-  To use Paseo worktrees as well, set `worktrees.root` in `~/.paseo/config.json` to a folder in `/workspace` and restart Paseo.
+  Paseo worktrees are in `/workspace/.worktrees` for that reason.
+  If your `~/.paseo/config.json` is from an older version, archive your worktrees, set `worktrees.root` in it to that folder, and restart Paseo.
+  Paseo doesn't manage worktrees outside its current root.
   Don't mount anything from your home folder there. Agents could replace it with a symlink to another folder on your server.
 - Published ports are on `localhost` in the Paseo container.
 

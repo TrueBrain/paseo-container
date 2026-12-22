@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "daemon": {
+    "cors": {
+      "allowedOrigins": ["https://app.paseo.sh"]
+    },
+    "relay": {
+      "enabled": false
+    }
+  },
+  "app": {
+    "baseUrl": "https://app.paseo.sh"
+  },
+  "worktrees": {
+    "root": "/workspace/.worktrees"
+  }
+}

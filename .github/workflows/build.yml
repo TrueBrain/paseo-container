@@ -80,6 +80,8 @@ jobs:
             git config --global user.email
             jq -e .mcpServers.playwright ~/.claude.json
             jq -e .mcpServers.playwright ~/.gemini/config/mcp_config.json
+            jq -e ".worktrees.root == \"/workspace/.worktrees\"" ~/.paseo/config.json
+            stat -c "%a %n" ~/.paseo ~/.paseo/config.json
           '
 
       - name: Test privileges
