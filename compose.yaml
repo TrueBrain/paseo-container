@@ -14,6 +14,7 @@ services:
     volumes:
       - ./home:/home
       - ./workspace:/workspace
+      - ./worktrees:/worktrees
       - docker-sock:/sock
     shm_size: 1gb
     # The last three let agy create its sandbox. They are only safe together
@@ -53,6 +54,7 @@ services:
       - /dev/fuse
     volumes:
       - ./workspace:/workspace
+      - ./worktrees:/worktrees
       - docker-sock:/sock
       - docker-data:/home/rootless/.local/share/docker
     security_opt:

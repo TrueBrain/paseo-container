@@ -44,7 +44,7 @@ jobs:
           # Ubuntu hosts restrict user namespaces and perf; see the README.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 kernel.perf_event_paranoid=2
           export GITHUB_USERNAME=$GITHUB_REPOSITORY_OWNER
-          mkdir home workspace
+          mkdir home workspace worktrees
           docker compose up -d --pull never
 
           for _ in $(seq 120); do
@@ -80,7 +80,7 @@ jobs:
             git config --global user.email
             jq -e .mcpServers.playwright ~/.claude.json
             jq -e .mcpServers.playwright ~/.gemini/config/mcp_config.json
-            jq -e ".worktrees.root == \"/workspace/.worktrees\"" ~/.paseo/config.json
+            jq -e ".worktrees.root == \"/worktrees\"" ~/.paseo/config.json
             stat -c "%a %n" ~/.paseo ~/.paseo/config.json
           '
 
@@ -127,8 +127,10 @@ jobs:
             docker compose version
             docker buildx version
 
-            docker run --rm -v /workspace:/workspace alpine touch /workspace/from-docker
-            [ "$(stat -c %u /workspace/from-docker)" = "$(id -u)" ]
+            for dir in /workspace /worktrees; do
+              docker run --rm -v "$dir:$dir" alpine touch "$dir/from-docker"
+              [ "$(stat -c %u "$dir/from-docker")" = "$(id -u)" ]
+            done
 
             printf 'FROM alpine\nRUN apk add --no-cache file\n' | docker build -
 

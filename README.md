@@ -28,13 +28,13 @@ Your home folder and workspace live on the host, so nothing is lost when the con
 ## Quick start
 
 1. Copy [`compose.yaml`](compose.yaml) and [`seccomp.json`](seccomp.json) to your server.
-   Keep them out of the `home` and `workspace` folders, so agents can't change them.
+   Keep them out of the `home`, `workspace` and `worktrees` folders, so agents can't change them.
 2. Create a `.env` file next to it:
    ```
    GITHUB_USERNAME=your-github-username
    PASEO_PASSWORD=a-long-random-password
    ```
-3. Set `PUID` / `PGID` of both services in `compose.yaml` to the user and group that own your `home` and `workspace` folders on the host (`id` shows yours).
+3. Set `PUID` / `PGID` of both services in `compose.yaml` to the user and group that own your `home`, `workspace` and `worktrees` folders on the host (`id` shows yours).
 4. Start it:
    ```
    docker compose up -d
@@ -57,6 +57,7 @@ Your home folder and workspace live on the host, so nothing is lost when the con
 |---|---|
 | `/home` | Holds your home folder, `/home/<username>`. Claude Code, Antigravity CLI, Paseo and all settings live here. |
 | `/workspace` | Your projects. |
+| `/worktrees` | Git worktrees that Paseo creates. Separate from your home folder, so the `docker` service can mount them too. |
 
 | Port | Description |
 |---|---|
@@ -133,9 +134,8 @@ For anything else that needs root, use `docker exec -it <container> bash` on the
 The `docker` command talks to the `docker` service in `compose.yaml`, which runs a rootless Docker daemon.
 Containers started there run as your own user, not as root on your server.
 
-- Bind mounts only work for folders that the `docker` service has too, at the same path. By default that is `/workspace`.
-  Paseo worktrees are in `/workspace/.worktrees` for that reason.
-  If your `~/.paseo/config.json` is from an older version, archive your worktrees, set `worktrees.root` in it to that folder, and restart Paseo.
+- Bind mounts only work for folders that the `docker` service has too, at the same path. By default those are `/workspace` and `/worktrees`.
+  If your `~/.paseo/config.json` is from an older version, archive your worktrees, set `worktrees.root` in it to `/worktrees`, and restart Paseo.
   Paseo doesn't manage worktrees outside its current root.
   Don't mount anything from your home folder there. Agents could replace it with a symlink to another folder on your server.
 - Published ports are on `localhost` in the Paseo container.
