@@ -53,6 +53,7 @@ jobs:
             set -euo pipefail
             set -a; . /etc/environment; set +a
             claude --version
+            agy --version
             paseo --version
             node --version
             go version
@@ -63,6 +64,7 @@ jobs:
             xvfb-run -a xdotool version
             git config --global user.email
             jq -e .mcpServers.playwright ~/.claude.json
+            jq -e .mcpServers.playwright ~/.gemini/config/mcp_config.json
           '
 
       - uses: docker/login-action@v4
