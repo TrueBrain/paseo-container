@@ -38,6 +38,7 @@ LANG="$LANG"
 NPM_CONFIG_PREFIX="$home/.local"
 CARGO_HOME="$home/.cargo"
 RUSTUP_HOME="$RUSTUP_HOME"
+DO_NOT_TRACK="$DO_NOT_TRACK"
 EOF
 if [ -n "${DOCKER_HOST:-}" ]; then
     echo "DOCKER_HOST=\"$DOCKER_HOST\"" >> /etc/environment
