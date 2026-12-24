@@ -52,7 +52,7 @@ Your home folder and workspace live on the host, so nothing is lost when the con
 | `PUID` | `1000` | User ID of your user inside the container. |
 | `PGID` | `1000` | Group ID of your user inside the container. |
 | `DOCKER_HOST` | | Where the `docker` command finds its daemon. `compose.yaml` points it to the `docker` service. |
-| `DO_NOT_TRACK` | `1` | Asks tools that support it not to send telemetry. This also turns off some Claude Code features that [need feature flags](https://code.claude.com/docs/en/env-vars#features-that-need-feature-flag-fetching). Set to `0` to undo. |
+| `DO_NOT_TRACK` | `1` | Asks tools that support it not to send telemetry. Set to `0` to undo. Claude Code itself is exempt, as this would turn off [some of its features](https://code.claude.com/docs/en/env-vars#features-that-need-feature-flag-fetching). To opt out there too, set `DISABLE_TELEMETRY` to `1` under `env` in `~/.claude/settings.json`. |
 
 | Mount | Description |
 |---|---|

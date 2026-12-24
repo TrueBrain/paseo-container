@@ -1,0 +1,17 @@
+{
+  "env": {
+    "DO_NOT_TRACK": "0"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sed -n 's/^DO_NOT_TRACK=/export &/p' /etc/environment >> \"$CLAUDE_ENV_FILE\""
+          }
+        ]
+      }
+    ]
+  }
+}
